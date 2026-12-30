@@ -1,3 +1,15 @@
 {
-  "keys": {}
+  "keys": {
+    "NCORE-RWRX-3JYW-YRWE-MH8E": {
+      "hwid": null,
+      "lifetime": true,
+      "durationMs": null,
+      "expiresAt": null,
+      "revoked": false,
+      "note": "",
+      "createdAt": 1798655592904,
+      "activatedAt": null,
+      "lastUsedAt": null
+    }
+  }
 }
