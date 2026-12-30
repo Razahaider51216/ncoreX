@@ -1,0 +1,9 @@
+name = "ncorex"
+compatibility_date = "2026-01-01"
+pages_build_output_dir = "public"
+
+[vars]
+GITHUB_OWNER = "Razahaider51216"
+GITHUB_REPO = "ncoreX"
+GITHUB_BRANCH = "main"
+GITHUB_KEYS_PATH = "keys.json"
