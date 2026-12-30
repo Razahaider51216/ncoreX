@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Ncore Key Control — License & HWID Console</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #07080d;
+    --surface: rgba(16, 18, 28, 0.72);
+    --surface-2: rgba(24, 27, 42, 0.78);
+    --border: rgba(255, 255, 255, 0.08);
+    --border-hi: rgba(129, 140, 248, 0.42);
+    --text: #f3f5ff;
+    --muted: #8b93b0;
+    --accent: #7c5cff;
+    --accent-2: #22d3ee;
+    --green: #34d399;
+    --amber: #fbbf24;
+    --red: #fb7185;
+    --radius: 16px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: var(--bg); color: var(--text); font-family: 'Inter', system-ui, -apple-system, sans-serif; overflow-x: hidden; }
+  #bg-canvas { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+  .aurora {
+    position: fixed; inset: -20%; z-index: 0; pointer-events: none;
+    background:
+      radial-gradient(600px circle at 18% 22%, rgba(124, 92, 255, 0.16), transparent 60%),
+      radial-gradient(520px circle at 82% 76%, rgba(34, 211, 238, 0.12), transparent 60%),
+      radial-gradient(480px circle at 52% 10%, rgba(192, 132, 252, 0.08), transparent 60%);
+    animation: auroraDrift 16s ease-in-out infinite alternate;
+  }
+  @keyframes auroraDrift {
+    0% { transform: translate3d(0, 0, 0) scale(1); }
+    100% { transform: translate3d(-2%, 2%, 0) scale(1.06); }
+  }
+
+  .app { position: relative; z-index: 1; min-height: 100vh; display: flex; flex-direction: column; }
+
+  /* Login View */
+  .login-wrap {
+    flex: 1; display: grid; place-items: center; padding: 24px;
+    animation: fadeUp 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .login-card {
+    position: relative; width: 100%; max-width: 420px; padding: 36px 32px;
+    border-radius: 22px; background: var(--surface);
+    backdrop-filter: blur(24px) saturate(150%);
+    border: 1px solid var(--border);
+    box-shadow: 0 24px 80px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    overflow: hidden;
+  }
+  .login-card::before {
+    content: ""; position: absolute; inset: -1px; border-radius: 22px; padding: 1px;
+    background: linear-gradient(135deg, rgba(124,92,255,0.6), rgba(34,211,238,0.25), transparent 65%);
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor; mask-composite: exclude; pointer-events: none;
+  }
+  .brand-row { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; }
+  .brand-orb {
+    width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center;
+    background: linear-gradient(135deg, #7c5cff, #22d3ee);
+    font-weight: 800; font-size: 18px; color: #fff;
+    box-shadow: 0 0 28px rgba(124, 92, 255, 0.45);
+  }
+  .brand-title { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+  .brand-sub { font-size: 12px; color: var(--muted); }
+
+  label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.06em; }
+  input, select {
+    width: 100%; height: 44px; padding: 0 14px; border-radius: 12px;
+    background: rgba(9, 11, 18, 0.78); color: var(--text);
+    border: 1px solid var(--border); font-size: 14px; outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  input:focus, select:focus { border-color: var(--border-hi); box-shadow: 0 0 0 3px rgba(124, 92, 255, 0.18); }
+
+  .btn {
+    position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    height: 44px; padding: 0 18px; border-radius: 12px; border: 1px solid transparent;
+    font-weight: 600; font-size: 14px; cursor: pointer; color: #fff;
+    transition: transform 0.15s, box-shadow 0.2s, opacity 0.2s, background 0.2s;
+    overflow: hidden;
+  }
+  .btn:active { transform: translateY(1px) scale(0.99); }
+  .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+  .btn-primary {
+    background: linear-gradient(135deg, #7c5cff, #5b45ff 55%, #22d3ee);
+    box-shadow: 0 8px 28px rgba(124, 92, 255, 0.35);
+  }
+  .btn-primary:hover:not(:disabled) { box-shadow: 0 10px 36px rgba(124, 92, 255, 0.55); transform: translateY(-1px); }
+  .btn-ghost { background: rgba(255, 255, 255, 0.05); border-color: var(--border); color: var(--text); }
+  .btn-ghost:hover:not(:disabled) { background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.16); }
+  .btn-sm { height: 32px; padding: 0 10px; font-size: 12px; border-radius: 8px; }
+  .btn-danger { background: rgba(251, 113, 133, 0.14); border-color: rgba(251, 113, 133, 0.35); color: #fda4af; }
+  .btn-danger:hover:not(:disabled) { background: rgba(251, 113, 133, 0.24); }
+  .btn-warn { background: rgba(251, 191, 36, 0.14); border-color: rgba(251, 191, 36, 0.35); color: #fde68a; }
+  .btn-warn:hover:not(:disabled) { background: rgba(251, 191, 36, 0.24); }
+
+  /* Dashboard */
+  .dash { max-width: 1240px; width: 100%; margin: 0 auto; padding: 28px 24px 56px; display: none; animation: fadeUp 0.45s cubic-bezier(0.22, 1, 0.36, 1); }
+  .topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 24px; flex-wrap: wrap; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-bottom: 22px; }
+  .stat {
+    padding: 18px 20px; border-radius: var(--radius); background: var(--surface);
+    backdrop-filter: blur(18px); border: 1px solid var(--border);
+  }
+  .stat-label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+  .stat-val { font-size: 28px; font-weight: 800; margin-top: 6px; letter-spacing: -0.03em; }
+
+  .panel {
+    padding: 22px; border-radius: 20px; background: var(--surface);
+    backdrop-filter: blur(20px); border: 1px solid var(--border); margin-bottom: 20px;
+  }
+  .panel-title { font-size: 15px; font-weight: 700; margin-bottom: 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .gen-grid { display: grid; grid-template-columns: 140px 170px 110px 1fr auto; gap: 12px; align-items: end; }
+  @media (max-width: 860px) { .gen-grid { grid-template-columns: 1fr 1fr; } }
+
+  .created-box {
+    margin-top: 16px; padding: 14px; border-radius: 14px;
+    background: rgba(52, 211, 153, 0.08); border: 1px solid rgba(52, 211, 153, 0.3);
+    display: none;
+  }
+  .created-list {
+    margin-top: 10px; font-family: 'JetBrains Mono', monospace; font-size: 13px;
+    line-height: 1.7; max-height: 160px; overflow-y: auto; color: #a7f3d0; white-space: pre;
+  }
+
+  .toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .toolbar input { width: 260px; height: 38px; }
+  .toolbar select { width: 150px; height: 38px; }
+
+  .table-wrap { overflow-x: auto; margin-top: 14px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; padding: 10px 12px; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; border-bottom: 1px solid var(--border); }
+  td { padding: 12px; border-bottom: 1px solid rgba(255,255,255,0.04); vertical-align: middle; }
+  tr:hover td { background: rgba(255,255,255,0.02); }
+  .mono { font-family: 'JetBrains Mono', monospace; font-size: 12.5px; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+  .pill-green { background: rgba(52, 211, 153, 0.14); color: var(--green); border: 1px solid rgba(52, 211, 153, 0.32); }
+  .pill-cyan { background: rgba(34, 211, 238, 0.14); color: var(--accent-2); border: 1px solid rgba(34, 211, 238, 0.32); }
+  .pill-red { background: rgba(251, 113, 133, 0.14); color: var(--red); border: 1px solid rgba(251, 113, 133, 0.32); }
+  .pill-amber { background: rgba(251, 191, 36, 0.14); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.32); }
+  .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
+  .toast {
+    position: fixed; right: 20px; bottom: 20px; z-index: 99;
+    padding: 12px 18px; border-radius: 12px; background: rgba(18, 21, 34, 0.94);
+    border: 1px solid var(--border-hi); color: var(--text); font-size: 13px; font-weight: 500;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55); opacity: 0; transform: translateY(10px);
+    transition: opacity 0.25s, transform 0.25s; pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(14px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+</style>
+</head>
+<body>
+<div class="aurora"></div>
+<canvas id="bg-canvas"></canvas>
+
+<div class="app">
+  <div id="login-view" class="login-wrap">
+    <div class="login-card">
+      <div class="brand-row">
+        <div class="brand-orb">N</div>
+        <div>
+          <div class="brand-title">Ncore Key Control</div>
+          <div class="brand-sub">Cloudflare + GitHub HWID Licensing</div>
+        </div>
+      </div>
+      <div style="margin-bottom: 18px;">
+        <label for="admin-pass">Admin Password</label>
+        <input id="admin-pass" type="password" placeholder="Enter ADMIN_PASSWORD..." autocomplete="current-password" />
+      </div>
+      <button id="login-btn" class="btn btn-primary" style="width:100%;">Unlock Console</button>
+      <div id="login-err" style="margin-top:12px;font-size:13px;color:var(--red);min-height:18px;"></div>
+    </div>
+  </div>
+
+  <div id="dash-view" class="dash">
+    <div class="topbar">
+      <div class="brand-row" style="margin:0;">
+        <div class="brand-orb">N</div>
+        <div>
+          <div class="brand-title">Ncore Key Control</div>
+          <div class="brand-sub">GitHub-backed License &amp; HWID Lock Manager</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:10px;">
+        <button id="refresh-btn" class="btn btn-ghost">Refresh</button>
+        <button id="logout-btn" class="btn btn-ghost">Sign out</button>
+      </div>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><div class="stat-label">Total Keys</div><div class="stat-val" id="st-total">0</div></div>
+      <div class="stat"><div class="stat-label">Active / HWID Bound</div><div class="stat-val" id="st-bound" style="color:var(--green)">0</div></div>
+      <div class="stat"><div class="stat-label">Unused</div><div class="stat-val" id="st-unused" style="color:var(--accent-2)">0</div></div>
+      <div class="stat"><div class="stat-label">Revoked / Expired</div><div class="stat-val" id="st-bad" style="color:var(--red)">0</div></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">Generate License Keys</div>
+      <div class="gen-grid">
+        <div>
+          <label for="gen-prefix">Prefix</label>
+          <input id="gen-prefix" value="NCORE" maxlength="8" />
+        </div>
+        <div>
+          <label for="gen-dur">Duration</label>
+          <select id="gen-dur">
+            <option value="0" selected>Lifetime (Never expires)</option>
+            <option value="24">1 Day (24h)</option>
+            <option value="168">7 Days</option>
+            <option value="720">30 Days</option>
+            <option value="2160">90 Days</option>
+          </select>
+        </div>
+        <div>
+          <label for="gen-count">Count</label>
+          <input id="gen-count" type="number" min="1" max="50" value="1" />
+        </div>
+        <div>
+          <label for="gen-note">Label / Customer Note</label>
+          <input id="gen-note" placeholder="Optional note (e.g. buyer name)" />
+        </div>
+        <button id="gen-btn" class="btn btn-primary">Generate</button>
+      </div>
+      <div id="created-box" class="created-box">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+          <strong style="color:var(--green);font-size:13px;">Generated Keys</strong>
+          <button id="copy-created-btn" class="btn btn-ghost btn-sm">Copy All</button>
+        </div>
+        <div id="created-list" class="created-list"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">
+        <span>All Keys</span>
+        <div class="toolbar">
+          <input id="search-input" placeholder="Search key, HWID, or note..." />
+          <select id="filter-select">
+            <option value="all">All statuses</option>
+            <option value="bound">Bound (Active)</option>
+            <option value="unused">Unused</option>
+            <option value="revoked">Revoked</option>
+            <option value="expired">Expired</option>
+          </select>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Key</th>
+              <th>Status</th>
+              <th>HWID</th>
+              <th>Expiry</th>
+              <th>Note</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="keys-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+(() => {
+  // Subtle animated particle mesh background
+  const canvas = document.getElementById('bg-canvas');
+  const ctx = canvas.getContext('2d');
+  let W = 0, H = 0;
+  const pts = [];
+  function resize() { W = canvas.width = window.innerWidth; H = canvas.height = window.innerHeight; }
+  resize(); window.addEventListener('resize', resize);
+  for (let i = 0; i < 48; i++) {
+    pts.push({ x: Math.random() * W, y: Math.random() * H, vx: (Math.random() - 0.5) * 0.35, vy: (Math.random() - 0.5) * 0.35, r: Math.random() * 1.6 + 0.6 });
+  }
+  function tick() {
+    ctx.clearRect(0, 0, W, H);
+    for (let i = 0; i < pts.length; i++) {
+      const p = pts[i];
+      p.x = (p.x + p.vx + W) % W; p.y = (p.y + p.vy + H) % H;
+      ctx.fillStyle = 'rgba(139,147,255,0.45)';
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+      for (let j = i + 1; j < pts.length; j++) {
+        const q = pts[j]; const dx = p.x - q.x, dy = p.y - q.y, d = Math.hypot(dx, dy);
+        if (d < 130) {
+          ctx.strokeStyle = `rgba(124,92,255,${(1 - d / 130) * 0.14})`;
+          ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.stroke();
+        }
+      }
+    }
+    requestAnimationFrame(tick);
+  }
+  tick();
+
+  let adminPass = sessionStorage.getItem('ncore_admin_pass') || '';
+  let keysMap = {};
+  let lastCreated = [];
+
+  const $ = (id) => document.getElementById(id);
+  function showToast(msg) {
+    const t = $('toast'); t.textContent = msg; t.classList.add('show');
+    clearTimeout(t._timer); t._timer = setTimeout(() => t.classList.remove('show'), 2600);
+  }
+
+  async function api(method, body) {
+    const res = await fetch('/api/admin', {
+      method,
+      headers: { 'Content-Type': 'application/json', 'X-Admin-Password': adminPass },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    const data = await res.json().catch(() => ({ ok: false, error: 'Invalid server response' }));
+    if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
+    return data;
+  }
+
+  function statusOf(e) {
+    if (e.revoked) return 'revoked';
+    if (e.expiresAt && Date.now() > e.expiresAt) return 'expired';
+    if (e.hwid) return 'bound';
+    return 'unused';
+  }
+
+  function formatExpiry(e) {
+    if (e.lifetime || (e.expiresAt === null && !e.durationMs)) return 'Never expires';
+    if (e.expiresAt === null && e.durationMs) return `${Math.round(e.durationMs / 3600000)}h on first use`;
+    const d = new Date(e.expiresAt);
+    return d.toISOString().replace('T', ' ').slice(0, 16) + ' UTC';
+  }
+
+  function render() {
+    const entries = Object.entries(keysMap).sort((a, b) => (b[1].createdAt || 0) - (a[1].createdAt || 0));
+    let bound = 0, unused = 0, bad = 0;
+    for (const [, e] of entries) {
+      const st = statusOf(e);
+      if (st === 'bound') bound++;
+      else if (st === 'unused') unused++;
+      else bad++;
+    }
+    $('st-total').textContent = entries.length;
+    $('st-bound').textContent = bound;
+    $('st-unused').textContent = unused;
+    $('st-bad').textContent = bad;
+
+    const q = $('search-input').value.trim().toLowerCase();
+    const flt = $('filter-select').value;
+    const tbody = $('keys-tbody');
+    tbody.innerHTML = '';
+
+    for (const [k, e] of entries) {
+      const st = statusOf(e);
+      if (flt !== 'all' && st !== flt) continue;
+      if (q && !`${k} ${e.hwid || ''} ${e.note || ''}`.toLowerCase().includes(q)) continue;
+
+      const pillClass = st === 'bound' ? 'pill-green' : st === 'unused' ? 'pill-cyan' : st === 'expired' ? 'pill-amber' : 'pill-red';
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td class="mono">${k}</td>
+        <td><span class="pill ${pillClass}">${st.toUpperCase()}</span></td>
+        <td class="mono" style="color:${e.hwid ? 'var(--text)' : 'var(--muted)'}">${e.hwid || 'Unbound'}</td>
+        <td>${formatExpiry(e)}</td>
+        <td style="color:var(--muted)">${(e.note || '—').replace(/</g, '&lt;')}</td>
+        <td>
+          <div class="actions">
+            <button class="btn btn-ghost btn-sm" data-act="copy" data-key="${k}">Copy</button>
+            ${e.hwid ? `<button class="btn btn-warn btn-sm" data-act="reset_hwid" data-key="${k}">Reset HWID</button>` : ''}
+            <button class="btn ${e.revoked ? 'btn-ghost' : 'btn-danger'} btn-sm" data-act="${e.revoked ? 'unrevoke' : 'revoke'}" data-key="${k}">${e.revoked ? 'Restore' : 'Revoke'}</button>
+            <button class="btn btn-danger btn-sm" data-act="delete" data-key="${k}">Delete</button>
+          </div>
+        </td>`;
+      tbody.appendChild(tr);
+    }
+  }
+
+  async function loadKeys() {
+    const data = await api('GET');
+    keysMap = data.keys || {};
+    render();
+  }
+
+  async function doLogin() {
+    const pw = $('admin-pass').value;
+    if (!pw) return;
+    $('login-btn').disabled = true;
+    $('login-err').textContent = '';
+    adminPass = pw;
+    try {
+      await loadKeys();
+      sessionStorage.setItem('ncore_admin_pass', pw);
+      $('login-view').style.display = 'none';
+      $('dash-view').style.display = 'block';
+    } catch (err) {
+      adminPass = '';
+      $('login-err').textContent = err.message;
+    } finally {
+      $('login-btn').disabled = false;
+    }
+  }
+
+  $('login-btn').addEventListener('click', doLogin);
+  $('admin-pass').addEventListener('keydown', (e) => { if (e.key === 'Enter') doLogin(); });
+  $('logout-btn').addEventListener('click', () => {
+    sessionStorage.removeItem('ncore_admin_pass');
+    adminPass = '';
+    $('dash-view').style.display = 'none';
+    $('login-view').style.display = 'grid';
+    $('admin-pass').value = '';
+  });
+  $('refresh-btn').addEventListener('click', () => loadKeys().then(() => showToast('Keys synced from GitHub')).catch((e) => showToast(e.message)));
+  $('search-input').addEventListener('input', render);
+  $('filter-select').addEventListener('change', render);
+
+  $('gen-btn').addEventListener('click', async () => {
+    $('gen-btn').disabled = true;
+    try {
+      const data = await api('POST', {
+        prefix: $('gen-prefix').value,
+        durationHours: Number($('gen-dur').value) || null,
+        count: Number($('gen-count').value) || 1,
+        note: $('gen-note').value,
+      });
+      keysMap = data.keys || {};
+      lastCreated = data.created || [];
+      $('created-list').textContent = lastCreated.join('\n');
+      $('created-box').style.display = 'block';
+      render();
+      showToast(`Generated ${lastCreated.length} key(s)`);
+    } catch (err) {
+      showToast(err.message);
+    } finally {
+      $('gen-btn').disabled = false;
+    }
+  });
+
+  $('copy-created-btn').addEventListener('click', () => {
+    navigator.clipboard.writeText(lastCreated.join('\n')).then(() => showToast('Copied all generated keys'));
+  });
+
+  $('keys-tbody').addEventListener('click', async (ev) => {
+    const btn = ev.target.closest('button[data-act]');
+    if (!btn) return;
+    const act = btn.dataset.act;
+    const key = btn.dataset.key;
+    if (act === 'copy') {
+      navigator.clipboard.writeText(key).then(() => showToast('Key copied'));
+      return;
+    }
+    btn.disabled = true;
+    try {
+      if (act === 'delete') {
+        const data = await api('DELETE', { key });
+        keysMap = data.keys || {};
+        showToast('Key deleted');
+      } else {
+        const data = await api('PATCH', { key, action: act });
+        keysMap = data.keys || {};
+        showToast(`Updated: ${act}`);
+      }
+      render();
+    } catch (err) {
+      showToast(err.message);
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  if (adminPass) {
+    loadKeys().then(() => {
+      $('login-view').style.display = 'none';
+      $('dash-view').style.display = 'block';
+    }).catch(() => sessionStorage.removeItem('ncore_admin_pass'));
+  }
+})();
+</script>
+</body>
+</html>
