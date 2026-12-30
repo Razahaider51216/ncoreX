@@ -1,15 +1,15 @@
 {
   "keys": {
     "NCORE-RWRX-3JYW-YRWE-MH8E": {
-      "hwid": null,
+      "hwid": "NC-8769-300D-8CE5-3F79",
       "lifetime": true,
       "durationMs": null,
       "expiresAt": null,
       "revoked": false,
       "note": "",
       "createdAt": 1798655592904,
-      "activatedAt": null,
-      "lastUsedAt": null
+      "activatedAt": 1798655602523,
+      "lastUsedAt": 1798655602523
     }
   }
 }
