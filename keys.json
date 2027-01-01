@@ -21,6 +21,17 @@
       "createdAt": 1798835263363,
       "activatedAt": null,
       "lastUsedAt": null
+    },
+    "NCORE-BS6F-CNT4-EBSE-A738": {
+      "hwid": null,
+      "lifetime": true,
+      "durationMs": null,
+      "expiresAt": null,
+      "revoked": false,
+      "note": "",
+      "createdAt": 1798835273737,
+      "activatedAt": null,
+      "lastUsedAt": null
     }
   }
 }
