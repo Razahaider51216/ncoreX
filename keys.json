@@ -43,6 +43,17 @@
       "createdAt": 1798873853582,
       "activatedAt": null,
       "lastUsedAt": null
+    },
+    "NCORE-QQVW-WJX4-QJQH-STHP": {
+      "hwid": null,
+      "lifetime": true,
+      "durationMs": null,
+      "expiresAt": null,
+      "revoked": false,
+      "note": "",
+      "createdAt": 1798873869595,
+      "activatedAt": null,
+      "lastUsedAt": null
     }
   }
 }
