@@ -32,6 +32,17 @@
       "createdAt": 1798835273737,
       "activatedAt": null,
       "lastUsedAt": null
+    },
+    "NCORE-GRTT-CFKJ-HJYB-QXTE": {
+      "hwid": null,
+      "lifetime": true,
+      "durationMs": null,
+      "expiresAt": null,
+      "revoked": false,
+      "note": "",
+      "createdAt": 1798873853582,
+      "activatedAt": null,
+      "lastUsedAt": null
     }
   }
 }
